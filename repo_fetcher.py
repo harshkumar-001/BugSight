@@ -1,6 +1,7 @@
 
 import requests
 import os
+import streamlit as st
 
 
 def fetch_github_repo(repo_url):
@@ -14,14 +15,22 @@ def fetch_github_repo(repo_url):
     owner = parts[-2]
     repo = parts[-1].replace(".git", "")
 
-    # Get GitHub token
+    # Get GitHub token from environment or Streamlit Secrets
     token = os.getenv("GITHUB_TOKEN")
 
-    headers = {}
+    if not token:
+        try:
+            token = st.secrets.get("GITHUB_TOKEN")
+        except Exception:
+            token = None
+
+    # Prepare GitHub API headers
+    headers = {
+        "Accept": "application/vnd.github+json"
+    }
 
     if token:
         headers["Authorization"] = f"Bearer {token}"
-        headers["Accept"] = "application/vnd.github+json"
 
     # Get repository information
     base_url = f"https://api.github.com/repos/{owner}/{repo}"
@@ -45,11 +54,14 @@ def fetch_github_repo(repo_url):
     )
     tree_response.raise_for_status()
 
-    files = tree_response.json().get("tree", [])
+    tree_data = tree_response.json()
 
-    if tree_response.json().get("truncated"):
+    if tree_data.get("truncated"):
         raise Exception("Repository is too large to fetch completely")
 
+    files = tree_data.get("tree", [])
+
+    # Allowed source code extensions
     allowed_extensions = (
         ".py", ".js", ".jsx", ".ts",
         ".tsx", ".html", ".css",
@@ -58,6 +70,7 @@ def fetch_github_repo(repo_url):
 
     source_code = ""
 
+    # Download source files
     for file in files:
 
         if file["type"] != "blob":
@@ -76,10 +89,17 @@ def fetch_github_repo(repo_url):
             f"{owner}/{repo}/{branch}/{path}"
         )
 
-        result = requests.get(raw_url, timeout=60)
+        result = requests.get(
+            raw_url,
+            headers=headers,
+            timeout=60
+        )
 
         if result.status_code == 200:
             source_code += f"\n\nFILE: {path}\n"
             source_code += result.text
+
+    if not source_code:
+        raise Exception("No supported source code files found in repository")
 
     return source_code

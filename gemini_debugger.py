@@ -5,6 +5,7 @@ import os
 import json
 import time
 import tomllib
+import streamlit as st
 
 from pathlib import Path
 from google import genai
@@ -12,16 +13,19 @@ from google.genai import types
 
 
 def get_api_key():
-
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
-        secrets_path = Path(".streamlit/secrets.toml")
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY")
+        except Exception:
+            api_key = None
 
+    if not api_key:
+        secrets_path = Path(".streamlit/secrets.toml")
         if secrets_path.exists():
             with open(secrets_path, "rb") as file:
                 secrets = tomllib.load(file)
-
             api_key = secrets.get("GEMINI_API_KEY")
 
     if not api_key:
