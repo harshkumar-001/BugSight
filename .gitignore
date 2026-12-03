@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.env
+
+# Secrets and API keys
+.streamlit/secrets.toml
+
+# Uploaded videos and temporary files
+*.mp4
+uploaded_bug.*
+
+# IDE files
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
